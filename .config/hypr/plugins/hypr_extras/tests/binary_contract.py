@@ -67,8 +67,11 @@ for line in run("objdump", "-t", "-C", binary).splitlines():
         if calls(name).count(refocus) == 1:
             unlock_callbacks.append(name)
 assert len(unlock_callbacks) == 1, "normal-unlock callback changed or debug symbols unavailable"
-unlock_assembly = disassemble(unlock_callbacks[0])
-assert unlock_assembly.index("CSignalBase::emitInternal") < unlock_assembly.index("<" + refocus + ">")
+unlock_calls = calls(unlock_callbacks[0])
+# GNU objdump does not demangle mold's $plt suffix on NixOS. Both spellings
+# identify the same external signal emitter; it must still precede refocus.
+assert any("CSignalBase::emitInternal(" in name or name == "_ZN9Hyprutils6Signal11CSignalBase12emitInternalEPv$plt"
+           for name in unlock_calls[:unlock_calls.index(refocus)])
 print("PASS installed-binary close/unlock call sites, inline coverage and explicit window focus")
 
 # Geometry now hooks the backend's configure INPUT, before its cache and ack

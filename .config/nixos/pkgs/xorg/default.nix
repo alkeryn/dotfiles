@@ -2,43 +2,25 @@
 
 let
   overlays = with pkgs; [ ueberzug ];
-  qt = with pkgs; [ libsForQt5.qtstyleplugins ];
   xtty = "7";
 in
 {
-  imports = [
-    ./apps.nix
-    ./fonts.nix
-    ./games.nix
-    ./utils.nix
-    ./media.nix
-    ./themes.nix
-  ];
+  imports = [ ../desktop.nix ];
 
   environment.systemPackages = with pkgs; [
-    alacritty
     bspwm
     i3lock
     picom
     conky
-    feh
-    imv
-    lxappearance
     maim
     numlockx
     polybar
-    rofi
     scrot
     sxhkd
     xclip
     xorg.xhost
   ]
-  ++ qt
   ++ overlays;
-
-  environment.variables = {
-    TERMINAL="alacritty";
-  };
 
   services.xserver = {
     enable = true;

@@ -96,9 +96,11 @@ exit 94
                 self.assertEqual(len(resource_commands), 1)
                 self.assertFalse(any("signal-desktop" in cmd for cmd in commands))
                 self.assertEqual("ckb-next -b" in commands, pc == "mainpc")
-                self.assertIn("hypridle", commands)
+                idle = [cmd for cmd in commands if cmd.startswith("hypridle")]
+                self.assertEqual(idle, ['hypridle -c "$HOME/.config/hypr/hypridle-laptop.conf"'
+                                        if pc == "laptop" else "hypridle"])
                 self.assertEqual(commands.count("hyprpaper"), 1)
-                self.assertIn("nm-applet", commands)
+                self.assertIn("nm-applet --indicator" if pc == "laptop" else "nm-applet", commands)
 
     def test_success_launches_signal_in_its_own_exec_even_after_pending_reload(self):
         for pc in ("mainpc", "laptop"):

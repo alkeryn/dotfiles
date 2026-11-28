@@ -154,9 +154,10 @@ else
 		{ class = "discord",       workspace = "10 silent" },
 		{ class = "skypeforlinux", workspace = "10 silent" },
 	}
-	-- no monitors are known at first load: start undocked, monitor events decide
-	register("docked", docked, false)
-	register("undocked", undocked, true)
+	-- No monitors on a cold start, but an already-docked config reload has both.
+	local is_docked = helpers.is_docked()
+	register("docked", docked, is_docked)
+	register("undocked", undocked, not is_docked)
 
 	local function update(exclude)
 		local d = helpers.is_docked(exclude)

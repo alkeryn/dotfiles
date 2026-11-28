@@ -216,7 +216,8 @@ function M.setup(layout)
 		-- Protocol generations must not share either state OR a singleton lock.
 		-- Otherwise a surviving native reader rejects our JSON and blocks GTK.
 		state_path = base .. ".v3.json"
-		local command = "python3 " .. shell_quote(home .. "/.config/hypr/scripts/presel_feedback.py")
+		local python = os.getenv("HYPR_PRESEL_PYTHON")
+		local command = (python and shell_quote(python) or "python3") .. " " .. shell_quote(home .. "/.config/hypr/scripts/presel_feedback.py")
 			.. " --state " .. shell_quote(state_path)
 		local legacy_states = {
 			{ path = base .. ".state", empty = "BSPWM_PRESEL_V2\n" },

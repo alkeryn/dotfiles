@@ -11,7 +11,11 @@ See [the 0.57.2 audit](../../doc/upgrade-0.57.2.md) and
 [the terminal first-frame sizing fix](../../doc/terminal_initial_size.md), and
 [HDR feedback compatibility](../../doc/hdr_feedback.md).
 
-**Automatic first builds, loading, and changed-binary reloading are enabled.**
+On NixOS, [the shared module](../../../nixos/hyprland.nix) builds and checks the
+plugin against its pinned compositor. The Lua config loads `HYPR_EXTRAS_PLUGIN`
+directly from the Nix store; no local build directory or login-time build is needed.
+
+**On other installations, automatic first builds, loading, and changed-binary reloading are enabled.**
 Startup or `hyprctl reload` builds a missing library; existing binaries are not
 rebuilt automatically. Reload picks up changed binaries, leaving unchanged ones
 loaded. Live-session validation is still pending. Native plugins can crash the compositor.
@@ -69,7 +73,7 @@ Output: `build-0.57.2/hypr_extras.so`. No installation step or background servic
 `-DBUILD_TESTING=OFF` omits the test harness.
 
 Supported source target: **Linux x86-64, Hyprland v0.57.2**, commit
-`acc1aa0bfd4bd575dcb0f76c35ccf12b660a1ab9`. The focus module deliberately fails to
+`11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947`. The focus module deliberately fails to
 compile against an unreviewed revision. The plugin also rejects a runtime ABI
 string mismatch before installing hooks. These checks reduce risk; they are not
 a guarantee of compiler/ABI compatibility. Recheck and rebuild after upgrades.

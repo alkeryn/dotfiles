@@ -5,7 +5,7 @@ for _, pc in ipairs({ "mainpc", "laptop" }) do
 	package.loaded["lua/vars"] = { PC = pc }
 	package.loaded["lua/helpers"] = {
 		apply_monitor_layout = function() end,
-		is_docked = function() return false end,
+		is_docked = function() return true end, -- also model a docked config reload
 	}
 	_G.hl = {
 		workspace_rule = function() end,
@@ -16,6 +16,8 @@ for _, pc in ipairs({ "mainpc", "laptop" }) do
 
 	local live_blur
 	for _, rule in ipairs(rules) do
+		if rule.name:match("^docked%-") then assert(rule.enabled == true) end
+		if rule.name:match("^undocked%-") then assert(rule.enabled == false) end
 		if rule.name == "alacritty-live-blur" then
 			assert(not live_blur, "register the workaround only once")
 			live_blur = rule

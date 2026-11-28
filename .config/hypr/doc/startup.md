@@ -7,14 +7,31 @@
 
 Enabled on both machine profiles:
 
-- `hypridle`
+- `hypridle` (on Blade, `hypridle-laptop.conf` locks before suspend, not at login)
+- `hyprpaper` and the Quickshell bar
 - Xresources loading with `xrdb`
 - Signal
 - MPD restart followed by `mpDris2`
 - `nm-applet`
 
-`ckb-next -b` also starts on `mainpc`. The wallpaper daemon, bar, notification
-daemon, clipboard watcher, Conky, and MEGAsync entries remain commented out.
+`ckb-next -b` also starts on `mainpc`. Dunst, the clipboard watcher, standalone
+Conky, and MEGAsync remain commented out.
+
+## Blade: NixOS login
+
+With the dotfiles and Blade's own `~/.config/nixos/hardware-configuration.nix` in place:
+
+```sh
+sudo nixos-rebuild boot -I nixos-config="$HOME/.config/nixos/laptop.nix" && sudo reboot
+```
+
+On boot, greetd logs `alkeryn` into Hyprland on tty7 without a password. Locking
+still requires a password; logging out returns to the greeter. If startup fails,
+use tty1 to inspect `journalctl -b -u greetd`, or boot the previous generation.
+
+Both NixOS profiles use [the same Hyprland pin](../../nixos/hyprland.nix).
+After login, `hyprctl version` should report 0.57.2 and `hyprctl plugin list`
+should show `hypr_extras` 0.4.3.
 
 ## Signal's small text at login
 

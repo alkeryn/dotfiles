@@ -24,7 +24,11 @@
 -- doc/upgrade-0.57.1.md.
 local extras_dir = os.getenv("HOME") .. "/.config/hypr/plugins/hypr_extras"
 local instance = os.getenv("HYPRLAND_INSTANCE_SIGNATURE") or ""
-if instance:match("^efb50993780079460b0cbed1363e2166a2de1d9f_") then
+local packaged_plugin = os.getenv("HYPR_EXTRAS_PLUGIN")
+if packaged_plugin then
+	-- Nix built this immutable library with the session's exact compositor.
+	hl.plugin.load(packaged_plugin)
+elseif instance:match("^efb50993780079460b0cbed1363e2166a2de1d9f_") then
 	-- Never rebuild 0.56.2 with the new headers/sources.
 	require("lua/plugins").load(extras_dir .. "/build/hypr_extras.so")
 elseif instance:match("^acc1aa0bfd4bd575dcb0f76c35ccf12b660a1ab9_") then
@@ -168,8 +172,8 @@ hl.config({
 		--   2 = most recently focused window of the workspace (bspwm-like).
 		-- Empty-workspace refocus prevention requires the hypr_extras plugin.
 		focus_on_close = 2,
-		sensitivity = 0,
-		touchpad = { natural_scroll = false },
+		sensitivity = PC == "laptop" and 0.6 or 0,
+		touchpad = { natural_scroll = PC == "laptop" },
 	},
 
 	cursor = {
@@ -225,10 +229,7 @@ require("lua/autostart") -- startup commands
 -- Generates ~/.config/hypr/hyprpaper.conf on Wayland; hyprpaper starts via autostart.
 -- On X11 it uses feh. ~/.fehbg is also saved on Wayland for the next X11 session.
 
--- lock: ~/bin/lock + ~/bin/blurlock -> hyprlock, driven by hypridle:
---   ~/.config/hypr/hypridle.conf:
---     general { after_resume_cmd = ... ; }
---     listener { timeout = 900; on-timeout = hyprlock; }
+-- Super+a runs hyprlock; on Blade hypridle-laptop.conf also locks before sleep.
 
 -- ---------------------------------------------------------------------------
 -- rules + bindings (each in its own module)

@@ -27,7 +27,7 @@ class VarsTest(unittest.TestCase):
     def load_vars(self):
         return subprocess.run(
             ["lua", "-e", 'local v = require("lua/vars"); '
-             'print(v.PC, v.BORDER, v.FLOAT_STEP)'],
+             'print(v.PC, v.BORDER, v.FLOAT_STEP, v.GAPS_OUT, math.floor(v.GAPS))'],
             cwd=CONFIG_DIR,
             env={**os.environ, "HOME": str(self.home), "PC": "stale"},
             text=True,
@@ -42,13 +42,13 @@ class VarsTest(unittest.TestCase):
         self.write_wpc("bin/wpc", 'export PC=mainpc\n')
         result = self.load_vars()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), "mainpc\t1\t20")
+        self.assertEqual(result.stdout.strip(), "mainpc\t1\t20\t8\t4")
 
     def test_bash_script_controls_laptop_detection(self):
         self.write_wpc("bin/wpc", '[[ 1 == 1 ]] && export PC=laptop\necho diagnostic\n')
         result = self.load_vars()
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.strip(), "laptop\t2\t40")
+        self.assertEqual(result.stdout.strip(), "laptop\t2\t40\t12\t6")
 
     def test_missing_script_is_not_silently_treated_as_mainpc(self):
         result = self.load_vars()

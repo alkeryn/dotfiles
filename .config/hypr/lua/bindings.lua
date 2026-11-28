@@ -63,9 +63,13 @@ hl.bind("XF86AudioLowerVolume",   hl.dsp.exec_cmd("pactl set-sink-volume @DEFAUL
 hl.bind("XF86AudioMute",          hl.dsp.exec_cmd("pactl set-sink-mute @DEFAULT_SINK@ toggle"), { locked = true, repeating = true })
 hl.bind("SUPER + XF86AudioMute",  hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ 100%"), { locked = true, repeating = true })
 
--- Backlight (light kept; swap to brightnessctl if udev perms annoy you)
-hl.bind("XF86MonBrightnessDown",  hl.dsp.exec_cmd("light -U 10"), { locked = true, repeating = true })
-hl.bind("XF86MonBrightnessUp",    hl.dsp.exec_cmd("light -A 10"), { locked = true, repeating = true })
+-- Use the same backlight class and 10% steps as the laptop's sxhkd setup.
+local laptop = vars.PC == "laptop"
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(laptop and "brightnessctl --class=backlight set 10%-" or "light -U 10"), { locked = true, repeating = true })
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd(laptop and "brightnessctl --class=backlight set +10%" or "light -A 10"), { locked = true, repeating = true })
+if laptop then
+	hl.bind("SUPER + Delete", hl.dsp.exec_cmd("systemctl suspend"), { repeating = true })
+end
 
 -- wifi toggle
 hl.bind("SUPER + F12",            hl.dsp.exec_cmd("~/bin/wifitoggle"), { repeating = true })

@@ -3,7 +3,9 @@ local original_getenv, original_popen, original_open = os.getenv, io.popen, io.o
 local declared, commands = {}, {}
 local output = "/cache/hypr/plugin-cache/hypr_extras/hash-one.so\n"
 local instance = "test-session"
+local packaged_plugin
 os.getenv = function(name)
+	if name == "HYPR_EXTRAS_PLUGIN" then return packaged_plugin end
 	if name == "HOME" then return "/home/a'b $user" end
 	if name == "HYPRLAND_INSTANCE_SIGNATURE" then return instance end
 end
@@ -95,6 +97,15 @@ for _, case in ipairs({
 	else
 		assert(selected_build == nil, "older revisions must never be rebuilt")
 	end
+end
+-- The packaged NixOS binary is already immutable: bypass both helpers.
+packaged_plugin = "/nix/store/test-hypr_extras/lib/hypr_extras.so"
+for _, signature in ipairs({ "11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947_5_6", "" }) do
+	instance = signature ~= "" and signature or nil
+	selected_path = nil
+	local count = #declared
+	run_entry()
+	assert(selected_path == nil and #declared == count + 1 and declared[#declared] == packaged_plugin)
 end
 os.getenv, io.popen, io.open = original_getenv, original_popen, original_open
 print("PASS plugin declarations: first builds, reload convergence, quoting, errors, config verification and revision isolation")

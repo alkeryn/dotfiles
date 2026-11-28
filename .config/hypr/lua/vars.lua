@@ -20,8 +20,8 @@ do
 	M.PC = pc
 end
 
-M.GAPS       = 4   -- previous attempt: gaps_in 4, gaps_out 8 (bspwm window_gap 8)
-M.GAPS_OUT   = 8
+M.GAPS_OUT   = M.PC == "mainpc" and 8 or 12   -- bspwm window_gap
+M.GAPS       = M.GAPS_OUT / 2                  -- inner gaps meet between tiles
 M.BORDER     = M.PC == "mainpc" and 1 or 2    -- bspwm border_width
 M.FLOAT_STEP = M.PC == "mainpc" and 20 or 40
 

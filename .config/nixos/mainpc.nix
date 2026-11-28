@@ -10,6 +10,7 @@
       ./configuration.nix
       ./pkgs/list
       ./pkgs/xorg
+      ./hyprland.nix # same pinned Wayland stack; keep the existing X11 login
     ];
 
     environment.systemPackages = with pkgs; [

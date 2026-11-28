@@ -3,7 +3,8 @@
 let
   nvidia-offload = pkgs.writeShellScriptBin "prime" ''
     export __NV_PRIME_RENDER_OFFLOAD=1
-    export __NV_PRIME_RENDER_OFFLOAD_PROVIDER=NVIDIA-G0 export __GLX_VENDOR_LIBRARY_NAME=nvidia
+    export __NV_PRIME_RENDER_OFFLOAD_PROVIDER=NVIDIA-G0
+    export __GLX_VENDOR_LIBRARY_NAME=nvidia
     export __VK_LAYER_NV_optimus=NVIDIA_only
     exec "$@"
   '';
@@ -18,15 +19,29 @@ in
     [
       ./configuration.nix
       ./pkgs/list
-      ./pkgs/xorg
+      ./pkgs/desktop.nix
+      ./hyprland.nix
+      ./greetd.nix
     ];
 
     environment.systemPackages = with pkgs; [
       networkmanagerapplet
-      unclutter
-      xss-lock
       nvidia-offload
       brightnessctl
+      cliphist
+      grim
+      hypridle
+      hyprlock
+      hyprpaper
+      jq
+      mpdris2
+      playerctl
+      quickshell
+      signal-desktop
+      slurp
+      ueberzugpp
+      wl-clipboard
+      xrdb
     ];
 
     # linux/root/nixos has mountpoint=/ (not legacy); mount.zfs needs zfsutil in the initrd.
@@ -38,13 +53,11 @@ in
     services.tlp.enable = true;
     hardware.bluetooth.enable = true;
 
-    services.libinput = {
-      enable = true;
-      touchpad = {
-        naturalScrolling = true;
-        accelSpeed = "0.6";
-      };
-    };
+    # hypridle is started by the Lua config; hyprlock still authenticates via PAM.
+    security.pam.services.hyprlock = {};
+    # Quickshell's backlight scroll control writes sysfs as a member of video.
+    services.udev.packages = [ pkgs.brightnessctl ];
+    hardware.graphics.enable = true;
     # hardware.nvidia.package = (config.boot.kernelPackages.nvidiaPackages.stable.overrideAttrs {
     #   src = pkgs.fetchurl {
     #     url = "https://download.nvidia.com/XFree86/Linux-x86_64/525.147.05/NVIDIA-Linux-x86_64-525.147.05.run";
@@ -69,9 +82,7 @@ in
       # Bus ID of the NVIDIA GPU. You can find it using lspci, either under 3D or VGA
       nvidiaBusId = "PCI:1:0:0";
     };
-    services.xserver.screenSection = ''
-      Option "TearFree" "true"
-    ''; # tearing and 144hz
+    hardware.nvidia.modesetting.enable = true;
 
     networking = {
       hostName = "Blade";
