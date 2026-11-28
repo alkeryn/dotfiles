@@ -21,7 +21,7 @@ Item {
   property string artist: ""
 
   readonly property bool connected: state !== ""
-  readonly property bool show_label: connected && state !== "stopped"
+  readonly property bool show_label: !theme.laptop && connected && state !== "stopped"
   readonly property string song_label: {
     const raw = "\u{1d11e} " + (title !== "" ? title : "untitled track") +
                 " - " + (artist !== "" ? artist : "untitled artist");
@@ -77,7 +77,11 @@ Item {
 
     // literal spaces in the format string survive even when the control icon
     // glyph itself is missing from the configured fonts
-    Item { width: root.fonts.advance(0, " "); height: root.theme.bar_height }
+    Item {
+      visible: root.show_label
+      width: root.fonts.advance(0, " ")
+      height: root.theme.bar_height
+    }
 
     Item {
       width: prev_text.implicitWidth

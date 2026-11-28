@@ -63,7 +63,7 @@ The two original bars are reproduced with the same machine detection as
 * mainpc: height 27, DejaVu 13px, left = workspaces + active window,
   right = filesystem + mpd + volume + keyboard + memory + temperature + cpu + date
 * laptop: height 35, DejaVu 20px, center = battery, right block = backlight
-  + the mainpc right block
+  + the mainpc right block (mpd controls only; no song title or artist)
 
 The monitor is `HDMI-A-1` on mainpc and `eDP-1` on the laptop by default.  Set
 `MONITOR` to override it; name prefixes are accepted, and the first screen is
