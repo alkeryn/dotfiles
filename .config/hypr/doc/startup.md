@@ -33,6 +33,31 @@ Both NixOS profiles use [the same Hyprland pin](../../nixos/hyprland.nix).
 After login, `hyprctl version` should report 0.57.2 and `hyprctl plugin list`
 should show `hypr_extras` 0.4.3.
 
+### First tiled window aborts on a cold login
+
+In Blade's 0.57.2 report, `CHyprOpenGLImpl::begin + 0x6b0` is the return address
+of the assertion at `src/render/OpenGL.cpp:745`: GL reported a graphics reset
+before Hyprland drew the next frame. EGL also reported a DMA-BUF import failure
+and a native-fence export failure. The trace does not identify the GPU that
+reset or establish that tiling, HDR, or the plugin caused it.
+
+The laptop loads `amdgpu` in the initrd. Its greetd session selects the 680M
+first in hybrid mode, or NVIDIA first if its eDP connector is connected. Both
+cards stay in the list for dock outputs. With just one card or an explicit
+`AQ_DRM_DEVICES`, the launcher leaves device selection alone. This is a
+cold-start mitigation, not recovery from an already lost GL context.
+
+Use the `nixos-rebuild boot` and reboot commands above, **not** `hyprctl reload`.
+On the first login, before opening a tiled window, check the requested order
+with `printenv AQ_DRM_DEVICES` and `ls -l /dev/dri/by-path/*-card`. Try both
+opening a tiled terminal and tiling an initially floating one. If it still
+aborts, collect the kernel messages around the crash (use `-b -1` for the
+previous boot):
+
+```sh
+journalctl -k -b --no-pager -g 'amdgpu|NVRM: Xid|GPU reset|ring .*timeout|page fault'
+```
+
 ## Blade: client sizing at 1×
 
 The old bspwm session didn't magnify the framebuffer. Its `autostart` and

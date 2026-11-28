@@ -3,6 +3,20 @@
 let
   hyprland = config.programs.hyprland.package;
   session = pkgs.writeShellScript "hyprland-session" ''
+    # Blade: render on the panel GPU, not whichever DRM card registered first.
+    # AQ uses ':' between devices, so resolve the PCI by-path links first.
+    if [[ -z ''${AQ_DRM_DEVICES:-} ]] &&
+       amd=$(${pkgs.coreutils}/bin/realpath -eq /dev/dri/by-path/pci-0000:64:00.0-card) &&
+       nvidia=$(${pkgs.coreutils}/bin/realpath -eq /dev/dri/by-path/pci-0000:01:00.0-card); then
+      export AQ_DRM_DEVICES="$amd:$nvidia"
+      # The firmware MUX can route the internal panel directly to NVIDIA.
+      for status in /sys/class/drm/"''${nvidia##*/}"-eDP-*/status; do
+        if [[ -r $status && $(<"$status") == connected ]]; then
+          export AQ_DRM_DEVICES="$nvidia:$amd"
+          break
+        fi
+      done
+    fi
     exec ${hyprland}/bin/start-hyprland --path ${hyprland}/bin/Hyprland -- --config "$HOME/.config/hypr/hyprland.lua"
   '';
 in {

@@ -68,6 +68,8 @@ in
     hardware.openrazer.enable = true;
     hardware.openrazer.users = [ "alkeryn" ];
 
+    # Bring up the 680M's KMS node before greetd starts probing the hybrid GPUs.
+    boot.initrd.kernelModules = [ "amdgpu" ];
     services.xserver.videoDrivers = [ "nvidia" ];
     hardware.nvidia.powerManagement.enable = true;
     hardware.nvidia.powerManagement.finegrained = true;
