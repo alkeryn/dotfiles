@@ -220,6 +220,8 @@ require("lua/animations") -- animation settings + curves
 hl.env("XCURSOR_SIZE", "24")
 hl.env("HYPRCURSOR_SIZE", "24")
 hl.env("XCURSOR_THEME", "capitaine-cursors")
+-- hyprlock.conf tests for presence; leave this unset on the main PC.
+if PC == "laptop" then hl.env("HYPRLOCK_LAPTOP", "1", true) end
 -- Blade sets client DPI from its dock state in scripts/laptop_dpi.sh.
 if PC == "mainpc" then hl.env("QT_FONT_DPI", "120") end
 
