@@ -1,9 +1,8 @@
 import QtQuick
-import Quickshell
+import QtQuick.Shapes
 import Quickshell.Io
 
-// [module/backlight] (laptop bar)
-// card = amdgpu_bl1, format = <label> <ramp>, label = %percentage%%
+// Use the same backlight class as the laptop brightness keys.
 Item {
   id: root
 
@@ -11,65 +10,36 @@ Item {
   required property var fonts
 
   implicitHeight: theme.bar_height
-  width: content.implicitWidth
-  implicitWidth: width
+  implicitWidth: content.implicitWidth
 
   property bool available: false
-  property string card: ""
-  property double brightness: 0
-  property double max_brightness: 0
   property int percentage: 0
+  property real wheel_accum: 0
+  property int pending_steps: 0
 
-  function update(raw) {
-    const out = raw.trim();
-    if (!out) {
-      root.available = false;
-      return;
-    }
-    const parts = out.split("|");
-    if (parts.length < 3) {
-      root.available = false;
-      return;
-    }
-    root.card = parts[0];
-    root.brightness = parseFloat(parts[1]) || 0;
-    root.max_brightness = parseFloat(parts[2]) || 0;
-    if (root.max_brightness <= 0) {
-      root.available = false;
-      return;
-    }
-    root.percentage = Math.min(100, Math.max(0, Math.round(100 * root.brightness / root.max_brightness)));
-    root.available = true;
-  }
-
-  readonly property string ramp: {
-    const icons = ["\u{1f315}", "\u{1f314}", "\u{1f313}", "\u{1f312}", "\u{1f311}"];
-    let index = Math.trunc(percentage * icons.length / 100);
-    index = Math.min(icons.length - 1, Math.max(0, index));
-    return icons[index];
-  }
-
-  function change_brightness(delta) {
-    if (root.card === "" || root.max_brightness <= 0) return;
-    const next = Math.min(100, Math.max(0, root.percentage + delta));
-    const value = Math.min(root.max_brightness, Math.max(0, Math.round(next * root.max_brightness / 100)));
-    Quickshell.execDetached(["sh", "-c", "printf '%s' " + value + " > " + root.card + "/brightness"]);
+  // Serialize polls and relative changes so quick scrolls don't race each
+  // other. Both `info` and `set` report the resulting percentage with -m.
+  function sync_brightness() {
+    if (!root.theme.laptop || control.running) return;
+    const args = ["brightnessctl", "--class=backlight", "-m"];
+    const delta = Math.min(100, Math.abs(root.pending_steps) * 5);
+    if (delta === 0) args.push("info");
+    else args.push("set", root.pending_steps > 0 ? "+" + delta + "%" : delta + "%-");
+    root.pending_steps = 0;
+    control.exec(args);
   }
 
   Process {
-    id: reader
-    command: [
-      "sh", "-c",
-      "card=/sys/class/backlight/amdgpu_bl1; " +
-      "[ -d \"$card\" ] || exit 1; " +
-      "val=$(cat \"$card/actual_brightness\" 2>/dev/null); [ -n \"$val\" ] || val=$(cat \"$card/brightness\" 2>/dev/null); " +
-      "max=$(cat \"$card/max_brightness\" 2>/dev/null); " +
-      "printf '%s|%s|%s' \"$card\" \"$val\" \"$max\""
-    ]
+    id: control
     stdout: StdioCollector {
-      id: reader_out
-      onStreamFinished: root.update(reader_out.text)
+      onStreamFinished: {
+        // brightnessctl -m: device,class,current,percentage,max
+        const fields = this.text.trim().split(",");
+        root.available = fields[1] === "backlight" && /^\d+%$/.test(fields[3]);
+        if (root.available) root.percentage = parseInt(fields[3], 10);
+      }
     }
+    onExited: if (root.pending_steps !== 0) Qt.callLater(root.sync_brightness)
   }
 
   Timer {
@@ -77,12 +47,13 @@ Item {
     running: root.theme.laptop
     repeat: true
     triggeredOnStart: true
-    onTriggered: if (!reader.running) reader.running = true
+    onTriggered: root.sync_brightness()
   }
 
   Row {
     id: content
-    spacing: 0
+    height: parent.height
+    spacing: root.fonts.advance(0, " ")
 
     PolyText {
       theme: root.theme
@@ -90,19 +61,55 @@ Item {
       segments: [{ text: root.percentage + "%", color: root.theme.foreground }]
     }
 
-    Item { width: root.fonts.advance(0, " "); height: root.theme.bar_height }
+    Rectangle {
+      id: moon
+      // Match the visible digits, not the center of the bar's line box.
+      readonly property rect digit_bounds: root.fonts.ready
+        ? root.fonts.metrics(0).tightBoundingRect("0") : Qt.rect(0, 0, 0, 0)
+      y: Math.round(root.fonts.font_baseline(0) + digit_bounds.y)
+      width: digit_bounds.height
+      height: width
+      radius: width / 2
+      color: "transparent"
+      border.color: root.theme.foreground
 
-    PolyText {
-      theme: root.theme
-      fonts: root.fonts
-      segments: [{ text: root.ramp, color: root.theme.foreground }]
+      Shape {
+        anchors.fill: parent
+        visible: root.percentage > 0
+        preferredRendererType: Shape.CurveRenderer
+        ShapePath {
+          strokeWidth: -1
+          fillColor: root.theme.foreground
+          // The lit left rim stays circular. The shadow edge flattens at
+          // half brightness, then bows right as the moon becomes full.
+          PathAngleArc {
+            centerX: moon.radius; centerY: moon.radius
+            radiusX: moon.radius; radiusY: moon.radius
+            startAngle: -90; sweepAngle: -180
+          }
+          PathAngleArc {
+            moveToStart: false
+            centerX: moon.radius; centerY: moon.radius
+            radiusX: moon.radius * Math.abs(1 - root.percentage / 50)
+            radiusY: moon.radius
+            startAngle: 90; sweepAngle: root.percentage < 50 ? 180 : -180
+          }
+        }
+      }
     }
   }
 
-  WheelHandler {
-    onWheel: function(event) {
-      if (event.angleDelta.y > 0) root.change_brightness(5);
-      else if (event.angleDelta.y < 0) root.change_brightness(-5);
+  MouseArea {
+    anchors.fill: parent
+    enabled: root.available
+    acceptedButtons: Qt.NoButton
+    onWheel: function(wheel) {
+      root.wheel_accum += wheel.angleDelta.y;
+      const steps = Math.trunc(root.wheel_accum / 120);
+      if (steps === 0) return;
+      root.wheel_accum -= steps * 120;
+      root.pending_steps += steps;
+      root.sync_brightness();
     }
   }
 }

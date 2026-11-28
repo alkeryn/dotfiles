@@ -67,7 +67,10 @@ Item {
 
   Row {
     id: content
-    spacing: 0
+    // On laptop, Row skips zero-width (missing) icons and spaces only the
+    // controls that render. On desktop keep polybar's literal separators.
+    spacing: root.theme.laptop ? root.fonts.advance(0, " ") : 0
+    readonly property real literal_space: root.theme.laptop ? 0 : root.fonts.advance(0, " ")
 
     PolyText {
       theme: root.theme
@@ -75,11 +78,9 @@ Item {
       segments: [{ text: root.show_label ? root.song_label : "", color: root.theme.foreground }]
     }
 
-    // literal spaces in the format string survive even when the control icon
-    // glyph itself is missing from the configured fonts
     Item {
       visible: root.show_label
-      width: root.fonts.advance(0, " ")
+      width: content.literal_space
       height: root.theme.bar_height
     }
 
@@ -100,7 +101,7 @@ Item {
       }
     }
 
-    Item { width: root.fonts.advance(0, " "); height: root.theme.bar_height }
+    Item { width: content.literal_space; height: root.theme.bar_height }
 
     Item {
       width: stop_text.implicitWidth
@@ -119,7 +120,7 @@ Item {
       }
     }
 
-    Item { width: root.fonts.advance(0, " "); height: root.theme.bar_height }
+    Item { width: content.literal_space; height: root.theme.bar_height }
 
     Item {
       width: toggle_text.implicitWidth
@@ -138,7 +139,7 @@ Item {
       }
     }
 
-    Item { width: root.fonts.advance(0, " "); height: root.theme.bar_height }
+    Item { width: content.literal_space; height: root.theme.bar_height }
 
     Item {
       width: next_text.implicitWidth

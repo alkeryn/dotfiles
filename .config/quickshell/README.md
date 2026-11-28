@@ -94,8 +94,10 @@ used if nothing matches.
   first (mainpc) / second (laptop) hwmon, then thermal_zone0.
 * battery: the BAT0/ADP1 sysfs paths from the config, including the charging
   animation and the literal `%time%` in the full label.
-* backlight (laptop, first in the right block): percentage and ramp icon from
-  `amdgpu_bl1`; scrolling changes the brightness by 5% per notch.
+* backlight (laptop, first in the right block): `brightnessctl --class=backlight`
+  supplies the percentage. A moon beside the digits waxes from a thin crescent
+  to full as brightness rises. Scroll over the number or moon to change brightness
+  by 5% per notch.
 * tray: 16px StatusNotifier icons, `(even(bar_height)-16)/2 + 5` spacing, right
   aligned, reserving the same width from the right block.  Left click on the
   network item and right click on any item open the app's DBusMenu; middle
