@@ -4,6 +4,18 @@ local vars = require("lua/vars")
 local PC = vars.PC
 local M = {}
 local signal_started = false
+local resources = [[xrdb -merge "$HOME/.Xresources"]]
+if PC == "laptop" then
+	resources = [[bash "$HOME/.config/hypr/scripts/laptop_dpi.sh"]]
+	-- Reapply to new sessions, already-running configs and dock/undock. Only
+	-- the actual session start below requests the Signal completion callback.
+	local function update_dpi() hl.exec_cmd(resources) end
+	hl.on("monitor.added", update_dpi)
+	hl.on("monitor.removed", update_dpi)
+	hl.on("config.reloaded", function()
+		if #hl.get_monitors() > 0 then update_dpi() end
+	end)
+end
 
 -- Called over IPC only after xrdb succeeds; Signal keeps its own exec.
 function M.after_xresources()
@@ -26,7 +38,7 @@ hl.on("hyprland.start", function()
 	end
 	-- exec_cmd has no completion callback. Notify Lua over IPC after xrdb exits
 	-- successfully, without blocking the compositor (XWayland needs it running).
-	hl.exec_cmd([[xrdb -merge "$HOME/.Xresources" && hyprctl eval 'require("lua/autostart").after_xresources()']])
+	hl.exec_cmd(resources .. [[ && hyprctl eval 'require("lua/autostart").after_xresources()']])
 	hl.exec_cmd("sh -c 'pkill -x mpd; mpd; mpDris2'")
 	hl.exec_cmd(PC == "laptop" and "nm-applet --indicator" or "nm-applet")
 	hl.exec_cmd("~/.config/quickshell/launch.sh")

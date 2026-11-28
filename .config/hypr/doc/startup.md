@@ -33,6 +33,32 @@ Both NixOS profiles use [the same Hyprland pin](../../nixos/hyprland.nix).
 After login, `hyprctl version` should report 0.57.2 and `hyprctl plugin list`
 should show `hypr_extras` 0.4.3.
 
+## Blade: client sizing at 1×
+
+The old bspwm session didn't magnify the framebuffer. Its `autostart` and
+`redo` scripts merged `Xft.dpi: 150` over the shared 120 DPI; with more than
+one output `bin/dock` requested 96 DPI. The laptop Rofi override was
+`sans-serif bold 30`, and Polybar's height was specified in pixels.
+
+[`laptop_dpi.sh`](../scripts/laptop_dpi.sh) restores the X resources at login,
+reload and dock/undock. Native Qt gets `QT_FONT_DPI` (150 or 96). For native
+GTK the script sets the laptop user's `org.gnome.desktop.interface`
+`text-scaling-factor` to `150/96 = 1.5625` or `1.0`; this is a persistent dconf
+preference, not a second output scale. To remove that preference after retiring
+the script, run `dconf reset /org/gnome/desktop/interface/text-scaling-factor`.
+
+Alacritty's [X11 backend in winit](https://github.com/rust-windowing/winit/blob/v0.30.12/src/platform_impl/linux/x11/util/randr.rs)
+uses `Xft.dpi / 96`, but native Wayland sees output scale 1. The terminal
+bindings therefore request `9 × 150/96 = 14.0625` points undocked, or the
+original 9 points docked. The Rofi bindings pass the old font directly, and
+Quickshell keeps its existing 35-pixel laptop bar. No framebuffer, workspace,
+or screenshot is rescaled.
+
+Press **Super+Escape**, then open a **new** terminal and restart apps that read
+DPI only at launch. `hyprctl monitors` should show scale 1, and `xrdb -query |
+grep Xft.dpi` should show 150 (one output) or 96 (multiple outputs). Apps with
+their own zoom or font policy may not follow desktop DPI.
+
 ## Signal's small text at login
 
 The installed Signal wrapper forces `--ozone-platform=x11`, so Signal uses
@@ -41,8 +67,7 @@ Electron starts. `QT_FONT_DPI` does not configure Electron.
 
 The original config launched Signal before loading Xresources. Restarting Signal
 after the resources were loaded would explain the return to normal text size.
-The reference dotfiles set `Xft.dpi: 120`; check the live session rather than
-assuming the installed resources match that reference.
+The main PC uses the shared `Xft.dpi: 120`; Blade applies the override above.
 
 Xrdb and Signal retain **separate exec calls**, now ordered by completion rather
 than merely by invocation. `hl.exec_cmd` is asynchronous and provides no process
@@ -81,11 +106,9 @@ To inspect the live settings:
 xrdb -query | grep Xft.dpi
 ```
 
-For a manual check, load the resources, fully quit Signal, then reopen it:
-
-```sh
-xrdb -merge "$HOME/.Xresources"
-```
+For a manual check on Blade, press **Super+Escape** to reapply the profile,
+then fully quit Signal and reopen it. Merging just `~/.Xresources` would put
+Blade back at the main PC's 120 DPI.
 
 The callback now provides that completion ordering automatically at startup.
 The visual result still needs confirmation in a fresh live session.

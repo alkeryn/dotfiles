@@ -30,8 +30,9 @@ M.FLOAT_STEP = M.PC == "mainpc" and 20 or 40
 M.M1 = "HDMI-A-2"   -- left:      tags 1-4
 M.M2 = "DP-4"       -- main:      tags 5-10
 
--- previous attempt: alacritty font bumped to 11 on hyprland to match bspwm's
--- 9pt physical size at scale 1 on 4K
-M.terminal = "alacritty --option font.size=11"
+-- Native Alacritty doesn't use Xft.dpi. Expand Blade's size at launch,
+-- not when registering the binding, so docking doesn't require a reload.
+M.terminal = M.PC == "laptop" and "alacritty --option font.size=${BLADE_TERMINAL_PT:-14.0625}"
+	or "alacritty --option font.size=11"
 
 return M

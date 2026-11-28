@@ -43,11 +43,15 @@ hl.bind("SUPER + ALT + space",    hl.dsp.exec_cmd(terminal .. " --class floating
 hl.bind("SUPER + p",              hl.dsp.exec_cmd(terminal .. " -e ncmpcpp"), { repeating = true })
 
 -- Rofi
-hl.bind("SUPER + Return",         hl.dsp.exec_cmd("rofi -terminal alacritty -show drun"), { repeating = true })
-hl.bind("SUPER + CTRL + Return",  hl.dsp.exec_cmd("rofi -terminal alacritty -show run"), { repeating = true })
-hl.bind("SUPER + ALT + Return",   hl.dsp.exec_cmd("rofi -terminal alacritty -modi emoji -show emoji"), { repeating = true })
-hl.bind("SUPER + SHIFT + Return", hl.dsp.exec_cmd("rofi -terminal alacritty -modi calc -show calc -no-show-match -no-sort"), { repeating = true })
-hl.bind("SUPER + Tab",            hl.dsp.exec_cmd("rofi -show window"), { repeating = true })
+-- bspwm set rofi.font, not rofi.dpi. Both Rofi backends default to Pango's
+-- resolution; forcing 150 DPI here as well would oversize the 30pt font.
+local rofi = vars.PC == "laptop" and [[rofi -font 'sans-serif bold 30']] or "rofi"
+local rofi_run = rofi .. " -terminal " .. (vars.PC == "laptop" and '"' .. terminal .. '"' or "alacritty")
+hl.bind("SUPER + Return",         hl.dsp.exec_cmd(rofi_run .. " -show drun"), { repeating = true })
+hl.bind("SUPER + CTRL + Return",  hl.dsp.exec_cmd(rofi_run .. " -show run"), { repeating = true })
+hl.bind("SUPER + ALT + Return",   hl.dsp.exec_cmd(rofi_run .. " -modi emoji -show emoji"), { repeating = true })
+hl.bind("SUPER + SHIFT + Return", hl.dsp.exec_cmd(rofi_run .. " -modi calc -show calc -no-show-match -no-sort"), { repeating = true })
+hl.bind("SUPER + Tab",            hl.dsp.exec_cmd(rofi .. " -show window"), { repeating = true })
 
 -- Ranger
 hl.bind("SUPER + e",              hl.dsp.exec_cmd("bash -c 'source ~/bin/shell/env; " .. terminal .. " -e ranger'"), { repeating = true })
