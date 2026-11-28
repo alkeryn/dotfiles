@@ -40,7 +40,22 @@ alias anonradio="mpv http://anonradio.net:8000/anonradio"
 alias mct="\sudo machinectl"
 alias shell="\sudo machinectl shell"
 alias s="\sudo machinectl shell"
-alias nspawn="\sudo systemd-nspawn --bind-ro=/tmp/.X11-unix --bind /run/user/1000/pulse:/run/user/host/pulse -E TERM=xterm-256color -E DISPLAY=$DISPLAY -E PULSE_SERVER=unix:/run/user/host/pulse/native"
+unalias nspawn 2>/dev/null || : # allow re-sourcing over the former alias
+nspawn() {
+    local runtime_dir=${XDG_RUNTIME_DIR:-/run/user/$(id -u)} socket session
+    local -a display_args=()
+    session=$(display_session 2>/dev/null) || session=tty
+    if [[ $session == wayland ]]; then
+        socket=${WAYLAND_DISPLAY:-wayland-0}
+        [[ $socket == /* ]] || socket=$runtime_dir/$socket
+        display_args+=("--bind-ro=$socket:/run/user/host/wayland-0" -E WAYLAND_DISPLAY=/run/user/host/wayland-0)
+    fi
+    if [[ -n ${DISPLAY:-} ]]; then
+        display_args+=(--bind-ro=/tmp/.X11-unix -E "DISPLAY=$DISPLAY")
+    fi
+    \sudo systemd-nspawn "${display_args[@]}" --bind "$runtime_dir/pulse:/run/user/host/pulse" \
+        -E TERM=xterm-256color -E PULSE_SERVER=unix:/run/user/host/pulse/native "$@"
+}
 alias zz="7z"
 alias rax="rax2"
 alias op="xdg-open"
@@ -49,9 +64,9 @@ alias adblock="(sed '/AdAway/q' /etc/hosts;curl -s https://adaway.org/hosts.txt)
 alias cpufreq="watch -tn 0.5 grep MHz /proc/cpuinfo"
 alias incognito='unset HISTFILE'
 alias :q="exit"
-alias qread="zbarimg -q --raw  <(xclip -selection clipboard -t image/png -o)"
-alias qrshow="xclip -selection clipboard -o | qrencode -o - | imv -"
-alias ocread="xclip -selection clipboard -t image/png -o | tesseract stdin stdout 2>/dev/null"
+alias qread='clipboard paste image/png | zbarimg -q --raw -'
+alias qrshow='clipboard paste | qrencode -o - | imv -'
+alias ocread='clipboard paste image/png | tesseract stdin stdout 2>/dev/null'
 alias curl="curl --fail-with-body"
 alias yay="yay --sudoloop"
 alias qrand="curl https://qrng.anu.edu.au/wp-content/plugins/colours-plugin/get_block_binary.php"
@@ -63,7 +78,7 @@ alias fli="flatpak --user install"
 alias pi="TMPDIR=~/.cache/tmpdir sb --bind ~/.config/pi ~/.pi/agent pi"
 
 tornew(){ printf 'AUTHENTICATE "'"$1"'"\nSIGNAL NEWNYM\n' | nc -c 127.0.0.1 9051 ;}
-lxs() { lxc exec $1 -- su - $USER }
+lxs() { lxc exec $1 -- su - $USER; }
 # alias msfconsole="msfconsole --quiet -x \"db_connect ${USER}@msf\""
 
 unalias rm

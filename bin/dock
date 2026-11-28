@@ -1,2 +1,6 @@
 #!/usr/bin/env bash
+session=$("$(dirname "$0")/display_session") || exit 1
+if [[ $session == wayland ]]; then
+    exec bash "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/scripts/laptop_dpi.sh"
+fi
 xrdb -merge <<<"Xft.dpi: 96"

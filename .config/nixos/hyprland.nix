@@ -40,6 +40,10 @@ in {
     package = pinned.hyprland; # 0.57.2, commit 11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947
     portalPackage = pinned.xdg-desktop-portal-hyprland;
   };
+  # Native backends for the desktop scripts in ~/bin, on both PCs.
+  environment.systemPackages = with pkgs; [ hyprlock mpvpaper wev wf-recorder wl-clipboard ];
+  boot.extraModulePackages = [ config.boot.kernelPackages.v4l2loopback ]; # ffscreen
+  security.pam.services.hyprlock = {};
   environment.sessionVariables.HYPR_PRESEL_PYTHON = "${presel_python}/bin/python3";
   environment.sessionVariables.HYPR_EXTRAS_PLUGIN = "${hypr_extras}/lib/hypr_extras.so";
 }

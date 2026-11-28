@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Stream the regular clipboard through stdin/stdout, never a shell variable.
+set -eu
+usage() { echo 'Usage: clipboard {copy|paste} [MIME-type]' >&2; exit 2; }
+(( $# == 1 || $# == 2 )) || usage
+case $1 in copy|paste) ;; *) usage ;; esac
+session=$("$(dirname "$0")/display_session")
+if [[ $session == wayland ]]; then
+    case $1 in
+        copy)  cmd=(wl-copy --type "${2:-text/plain;charset=utf-8}") ;;
+        paste) cmd=(wl-paste --no-newline); [[ $# == 1 ]] || cmd+=(--type "$2") ;;
+    esac
+else
+    cmd=(xclip -selection clipboard)
+    case $1 in copy) cmd+=(-i) ;; paste) cmd+=(-o) ;; esac
+    [[ $# == 1 ]] || cmd+=(-t "$2")
+fi
+exec "${cmd[@]}"

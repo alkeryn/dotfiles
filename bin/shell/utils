@@ -2,7 +2,7 @@
 
 # Utils
 md(){ command mkdir -p "$@" && cd "$1"; }
-sum() { awk $@ '{sum += $1} END {print sum}' }
+sum() { awk $@ '{sum += $1} END {print sum}'; }
 winvm () {
     ~/bin/winvm $1 &
 }
@@ -22,11 +22,11 @@ mipsl(){
 }
 
 clipic(){
-    xclip -selection clipboard -t image/png <(convert $1 png:-)
+    convert "$1" png:- | clipboard copy image/png
 }
 
 clipout() {
-    xclip -selection clipboard -t image/png -o >| "$1.png"
+    clipboard paste image/png >| "$1.png"
 }
 
 #Command
@@ -36,22 +36,33 @@ vpn(){
     command sudo openvpn "$VPNDIR"/"$name"
 }
 
-clipshare(){
-    filename=clipshare
-    xclip -selection clipboard -o >| /tmp/"$filename"
+clipshare() (
+    local filename mime ext hash uri
+    filename=$(mktemp) || return 1
+    trap 'rm -f -- "$filename"' EXIT
+    clipboard paste "$@" >| "$filename" || return 1
 
-    ext=$(grep "$(file -b --mime-type /tmp/"$filename")" /etc/mime.types | awk '{print $2}')
-    ext="${ext:+.}${ext}"
-    hash=$(md5sum /tmp/"$filename" | cut -d" " -f1)
-
-    scp -q /tmp/"$filename" vps:public/files/"$hash$ext"
-    uri="https://alkeryn.com/$hash$ext"
-    echo -n $uri | xclip -selection clipboard
-    echo $uri
-}
+    mime=$(file -b --mime-type "$filename") || return 1
+    ext=
+    if [[ -r /etc/mime.types ]]; then
+        ext=$(awk -v mime="$mime" '$1 == mime { print $2; exit }' /etc/mime.types)
+    fi
+    hash=$(md5sum "$filename") || return 1
+    hash=${hash%% *}
+    scp -q "$filename" "vps:public/files/$hash${ext:+.$ext}" || return 1
+    uri="https://alkeryn.com/$hash${ext:+.$ext}"
+    printf '%s\n' "$uri"
+    printf '%s' "$uri" | clipboard copy
+)
 
 xev(){
-command -p xev | awk -F'[ )]+' '/^KeyPress/ { a[NR+2] } NR in a { printf "%-3s %s\n", $5, $8 }'
+    local session
+    session=$(display_session) || return 1
+    if [[ $session == wayland ]]; then
+        wev -f wl_keyboard:key
+        return
+    fi
+    command -p xev | awk -F'[ )]+' '/^KeyPress/ { a[NR+2] } NR in a { printf "%-3s %s\n", $5, $8 }'
 }
 
 dockerpull(){
@@ -67,10 +78,18 @@ read
 git add . && git commit --amend --date=$(date --iso-8601=seconds) && git push --force
 }
 getname(){
-#Get classname of a windows
-local NAME=`xprop | grep "^WM_CLASS"`
-echo $NAME
-echo $NAME | awk '{print "Name: " $4}'
+    local session name clients
+    session=$(display_session) || return 1
+    if [[ $session == wayland ]]; then
+        # xprop cannot pick native windows. List titles and classes, not just
+        # the focused window (usually the terminal running this command).
+        clients=$(hyprctl -j clients) || return 1
+        jq -r '.[] | select(.mapped) | "\(.title)\tName: \(.class)"' <<< "$clients"
+    else
+        name=$(xprop | grep '^WM_CLASS') || return 1
+        printf '%s\n' "$name"
+        printf '%s\n' "$name" | awk '{print "Name: " $4}'
+    fi
 }
 
 small(){

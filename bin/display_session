@@ -1,0 +1,10 @@
+#!/bin/sh
+# Xwayland sets DISPLAY too; prefer the native Wayland socket/session.
+if [ -n "${WAYLAND_DISPLAY:-}" ] || [ "${XDG_SESSION_TYPE:-}" = wayland ]; then
+    echo wayland
+elif [ -n "${DISPLAY:-}" ] || [ "${XDG_SESSION_TYPE:-}" = x11 ]; then
+    echo x11
+else
+    echo 'cannot detect a Wayland or X11 session' >&2
+    exit 1
+fi

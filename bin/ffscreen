@@ -1,18 +1,34 @@
 #!/usr/bin/env bash
-if ! cut -d" " -f1 /proc/modules | grep -q v4l2loopback
-then
-    sudo modprobe v4l2loopback
+# Mirror an output to the v4l2loopback webcam. Usage: ffscreen [monitor [W:H]]
+set -euo pipefail
+session=$("$(dirname "$0")/display_session")
+monitor=${1:-0}
+if [[ $session == wayland ]]; then
+    cmd=(wf-recorder --muxer=v4l2 --codec=rawvideo --pixel-format=yuv420p --framerate=60 --file=/dev/video2)
+    if [[ $monitor =~ ^[0-9]+$ ]]; then
+        if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+            output=$(hyprctl -j monitors | jq -er --arg i "$monitor" '.[$i | tonumber].name // empty') || {
+                echo "ffscreen: cannot find Hyprland monitor $monitor" >&2; exit 1;
+            }
+            cmd+=(-o "$output")
+        elif [[ -n ${1:-} ]]; then
+            echo 'ffscreen: outside Hyprland, use an output name instead of an index' >&2; exit 1
+        fi
+        # Without Hyprland or an explicit monitor, let wf-recorder choose.
+    else
+        cmd+=(-o "$monitor")
+    fi
+    [[ -z ${2:-} ]] || cmd+=(-F "scale=$2")
+else
+    geometry=$(xrandr --listactivemonitors | awk -v index_label="$monitor:" '$1 == index_label {print $3}')
+    if [[ ! $geometry =~ ^([0-9]+)/[0-9]+x([0-9]+)/[0-9]+\+(-?[0-9]+)\+(-?[0-9]+)$ ]]; then
+        echo "ffscreen: cannot find X11 monitor $monitor" >&2; exit 1
+    fi
+    size=${BASH_REMATCH[1]}x${BASH_REMATCH[2]}
+    offset=$DISPLAY+${BASH_REMATCH[3]},${BASH_REMATCH[4]}
+    cmd=(ffmpeg -f x11grab -framerate 60 -video_size "$size" -i "$offset")
+    [[ -z ${2:-} ]] || cmd+=(-vf "scale=$2")
+    cmd+=(-vcodec rawvideo -pix_fmt yuv420p -f v4l2 /dev/video2)
 fi
-
-monitor=$(xrandr --listactivemonitors | grep "${1:-0}": | cut -d" " -f4)
-X=$(cut -d"/" -f1 <<< "$monitor")
-Y=$(cut -d"/" -f2  <<< "$monitor" | cut -d"x" -f2)
-OX=$(cut -d"+" -f2 <<< "$monitor")
-OY=$(cut -d"+" -f3 <<< "$monitor")
-
-RES="$X"x"$Y"
-offset=$DISPLAY+"$OX","$OY"
-
-[ "$2" ] && scale="-vf scale=$2"
-
-ffmpeg -f x11grab -framerate 60 -video_size $RES -i $offset $scale -vcodec rawvideo -pix_fmt yuv420p  -f v4l2 /dev/video2
+grep -q '^v4l2loopback ' /proc/modules || sudo modprobe v4l2loopback video_nr=2
+exec "${cmd[@]}"

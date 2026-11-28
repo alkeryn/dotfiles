@@ -1,4 +1,9 @@
 #!/usr/bin/env bash
+session=$("$(dirname "$0")/display_session") || exit 1
+if [[ $session == wayland ]]; then
+    echo 'lockimg builds a canvas from an X11 feh layout; use lock for the native Wayland lock screen' >&2
+    exit 1
+fi
 imgpath=$(cat ~/.fehbg | awk '{print $3}' | tail -c +3 | head -c -2) #Don't work with witespace
 #imgtarget=~/.config/misc/flock.png
 imgtarget=/tmp/canvas.png

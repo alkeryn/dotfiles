@@ -31,16 +31,13 @@ in
       cliphist
       grim
       hypridle
-      hyprlock
       hyprpaper
-      jq
       mpdris2
       playerctl
       quickshell
       signal-desktop
       slurp
       ueberzugpp
-      wl-clipboard
       xrdb
     ];
 
@@ -53,8 +50,6 @@ in
     services.tlp.enable = true;
     hardware.bluetooth.enable = true;
 
-    # hypridle is started by the Lua config; hyprlock still authenticates via PAM.
-    security.pam.services.hyprlock = {};
     # Quickshell's backlight scroll control writes sysfs as a member of video.
     services.udev.packages = [ pkgs.brightnessctl ];
     hardware.graphics.enable = true;

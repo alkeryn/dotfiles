@@ -8,6 +8,7 @@
       file
       gnupg
       hdparm
+      jq
       killall
       libressl # for openssl
       mkvtoolnix

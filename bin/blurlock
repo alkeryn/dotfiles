@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+session=$("$(dirname "$0")/display_session") || exit 1
+if [[ $session == wayland ]]; then exec hyprlock; fi
+
 scrot -o /tmp/screenshot.png
 convert /tmp/screenshot.png -blur 0x3 /tmp/screen.png
 if [[ -f $HOME/.config/misc/locka.png ]]

@@ -75,9 +75,8 @@ IFS= read -r -d '' image_path < <(realpath -ez -- "$image_path") || usage_error 
 feh_command=(feh "--bg-$mode")
 if "$no_xinerama"; then feh_command+=(--no-xinerama); fi
 feh_command+=("$image_path")
-# Wayland wins over DISPLAY: Xwayland commonly sets both variables.
-if [[ ${XDG_SESSION_TYPE:-} != wayland && -z ${WAYLAND_DISPLAY:-} ]]; then
-    [[ ${XDG_SESSION_TYPE:-} == x11 || -n ${DISPLAY:-} ]] || usage_error 'cannot detect an X11 or Wayland session'
+session=$("$(dirname "$0")/display_session") || usage_error 'set a graphical display first'
+if [[ $session == x11 ]]; then
     exec "${feh_command[@]}"
 fi
 

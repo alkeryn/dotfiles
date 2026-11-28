@@ -1,5 +1,11 @@
 #!/usr/bin/env bash
+# This launcher also supports restarting :0 from a tty.
+session=$(DISPLAY=${DISPLAY:-:0} "$(dirname "$0")/display_session") || exit 1
+if [[ $session == wayland ]]; then
+    echo 'sxhkdrestart: sxhkd manages X11 shortcuts; Hyprland uses its own bindings' >&2
+    exit 1
+fi
 pkill -x sxhkd
 #while pgrep -x sxhkd >/dev/null; do sleep 1; done
 source ~/bin/wpc
-DISPLAY=:0 /usr/bin/env sxhkd -c ~/.config/bspwm/sxhkd/{sxhkdrc,$PC} &
+DISPLAY=${DISPLAY:-:0} /usr/bin/env sxhkd -c ~/.config/bspwm/sxhkd/{sxhkdrc,$PC} &

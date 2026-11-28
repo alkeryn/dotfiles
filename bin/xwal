@@ -1,4 +1,19 @@
 #!/usr/bin/env bash
+session=$("$(dirname "$0")/display_session") || exit 1
+if [[ $session == wayland ]]; then
+    [[ ${1:-} != each ]] || shift # mpvpaper's '*' already targets every output
+    case ${1:-} in
+        mpv|gif) shift ;;
+        *) echo 'xwal: Wayland supports mpv/gif wallpapers, not embedded X11 windows' >&2; exit 1 ;;
+    esac
+    [[ $# == 1 ]] || { echo 'Usage: xwal each {mpv|gif} FILE' >&2; exit 2; }
+    command -v mpvpaper >/dev/null || { echo 'xwal: install mpvpaper for Wayland wallpapers' >&2; exit 1; }
+    # Replace wallpapers launched by this wrapper on this Wayland display only.
+    export XWAL_DISPLAY=${WAYLAND_DISPLAY:-wayland-0}
+    pkill -u "$UID" --env "XWAL_DISPLAY=$XWAL_DISPLAY" -x mpvpaper || [[ $? == 1 ]] || exit 1
+    exec mpvpaper -f -o 'no-audio loop-file=inf' -- '*' "$1"
+fi
+
 # use mplayer instead of mpv
 # use gifview or a better program for gifs you can resize gifs using gifsicle
 #declare X Y OX OY
@@ -16,7 +31,7 @@ each(){
 		Y=$(echo $RES | cut -d'x' -f 2 | cut -d'+' -f 1)  # y pos
 		OX=$(echo $RES | cut -d'x' -f 2 | cut -d'+' -f 2) # x offset
 		OY=$(echo $RES | cut -d'x' -f 2 | cut -d'+' -f 3) # y offset
-		$command $@
+		"$command" "$@"
 	done
 }
 mpv(){
@@ -45,13 +60,9 @@ wr(){ #wrapper without windows id
 	xwinwrap -g "$X"x"$Y"+"$OX"+"$OY" -ov -ni -nf -- "$path" "$@" &
 }
 
-R=$(file "$path" | grep -o '[0-9]* x [0-9]*')
-RX=$(echo $R | cut -d' ' -f 1)
-RY=$(echo $R | cut -d' ' -f 3)
-each
-$@ # execute command
+"$@" # execute command
 }
-main $@ &>/dev/null
+main "$@" &>/dev/null
 #mpv $1
 #xwinwrap -g 1000x1000+1100+400 -sh circle -ov -- /usr/lib/xscreensaver/cityflow -window-id WID
 #/usr/lib/xscreensaver/cityflow -window-id WID -wave-speed 15

@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 
+session=$("$(dirname "$0")/display_session") || exit 1
+if [[ $session == wayland ]]; then exec hyprlock; fi
+
 scrot -o /tmp/screen.png
 convert /tmp/screen.png -scale 10% -scale 1000% /tmp/screen.png
 
