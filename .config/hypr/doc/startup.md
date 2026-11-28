@@ -10,12 +10,11 @@ Enabled on both machine profiles:
 - `hypridle` (on Blade, `hypridle-laptop.conf` locks before suspend, not at login)
 - `hyprpaper` and the Quickshell bar
 - Xresources loading with `xrdb`
-- Signal
 - MPD restart followed by `mpDris2`
 - `nm-applet`
 
-`ckb-next -b` also starts on `mainpc`. Dunst, the clipboard watcher, standalone
-Conky, and MEGAsync remain commented out.
+`ckb-next -b` and Signal also start on `mainpc`. Signal is manual on Blade.
+Dunst, the clipboard watcher, standalone Conky, and MEGAsync remain commented out.
 
 ## Blade: NixOS login
 
@@ -33,7 +32,33 @@ Both NixOS profiles use [the same Hyprland pin](../../nixos/hyprland.nix).
 After login, `hyprctl version` should report 0.57.2 and `hyprctl plugin list`
 should show `hypr_extras` 0.4.3.
 
-### First tiled window aborts on a cold login
+### Blade: stale Signal runtime cannot load the Mesa driver
+
+Launching Signal reproduced the crash without opening or tiling a terminal.
+The failing executable was Signal **7.80.0**: its process loaded glibc **2.40**,
+which lacks the `GLIBC_ABI_GNU2_TLS` version required by the system Mesa
+**26.1.8** `libgallium`. The later GDK `Broken pipe` reports a lost display
+connection, not the original loader failure.
+
+[`laptop.nix`](../../nixos/laptop.nix) already installs Signal from the host
+nixpkgs (8.35.0 at Blade's reported `5b31ff946309` revision), not from the
+Hyprland pin. From a normal login shell, compare the launchers before running
+either one:
+
+```sh
+type -a signal-desktop
+readlink -f "$(command -v signal-desktop)"
+readlink -f /run/current-system/sw/bin/signal-desktop
+```
+
+If the system path points to the current package, fully quit any old Signal
+instance and launch `/run/current-system/sw/bin/signal-desktop` directly. If
+that works, remove or update the **shadowing launcher** (check user profiles,
+shell aliases and user `.desktop` files). If the system path is itself stale or
+missing, rebuild and boot the laptop profile first. Keep `~/.config/Signal`;
+there is no need to replace glibc, change Mesa, or change the compositor pin.
+
+### Renderer diagnostics if the system copy still triggers a crash
 
 In Blade's 0.57.2 report, `CHyprOpenGLImpl::begin + 0x6b0` is the return address
 of the assertion at `src/render/OpenGL.cpp:745`: GL reported a graphics reset
@@ -47,14 +72,15 @@ cards stay in the list for dock outputs. With just one card or an explicit
 `AQ_DRM_DEVICES`, the launcher leaves device selection alone. This is a
 cold-start mitigation, not recovery from an already lost GL context.
 
-Use the `nixos-rebuild boot` and reboot commands above, **not** `hyprctl reload`.
-On the first login, before opening a tiled window, check the requested order
-with `printenv AQ_DRM_DEVICES` and `ls -l /dev/dri/by-path/*-card`. Try both
-opening a tiled terminal and tiling an initially floating one. If it still
-aborts, collect the kernel messages around the crash (use `-b -1` for the
-previous boot):
+At 22.14 s the 680M logged `Not enough memory for command submission!`.
+Linux 6.18.65 reports this when `amdgpu_cs_parser_bos()` returns `-ENOMEM`;
+it does not report the submitting process or prove a system OOM. If the crash
+recurs with the verified system Signal, check the requested GPU order and
+collect kernel messages from the affected boot (`-b -1` for the previous one):
 
 ```sh
+printenv AQ_DRM_DEVICES
+ls -l /dev/dri/by-path/*-card
 journalctl -k -b --no-pager -g 'amdgpu|NVRM: Xid|GPU reset|ring .*timeout|page fault'
 ```
 
@@ -84,7 +110,7 @@ DPI only at launch. `hyprctl monitors` should show scale 1, and `xrdb -query |
 grep Xft.dpi` should show 150 (one output) or 96 (multiple outputs). Apps with
 their own zoom or font policy may not follow desktop DPI.
 
-## Signal's small text at login
+## Signal's small text at login (mainpc)
 
 The installed Signal wrapper forces `--ozone-platform=x11`, so Signal uses
 XWayland. Its initial scaling can depend on the Xresources DPI available when

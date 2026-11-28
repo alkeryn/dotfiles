@@ -114,12 +114,12 @@ exit 94
             callback = callback_path.read_text() if callback_path.exists() else None
             return result, callback
 
-    def test_startup_requests_xrdb_but_defers_signal_on_both_machines(self):
+    def test_only_mainpc_requests_signal_after_xrdb(self):
         for pc in ("mainpc", "laptop"):
             with self.subTest(pc=pc):
                 commands = self.commands(pc)
                 resource_commands = [cmd for cmd in commands if "after_xresources" in cmd]
-                self.assertEqual(len(resource_commands), 1)
+                self.assertEqual(len(resource_commands), 1 if pc == "mainpc" else 0)
                 self.assertFalse(any("signal-desktop" in cmd for cmd in commands))
                 self.assertEqual("ckb-next -b" in commands, pc == "mainpc")
                 idle = [cmd for cmd in commands if cmd.startswith("hypridle")]
@@ -129,22 +129,22 @@ exit 94
                 self.assertIn("nm-applet --indicator" if pc == "laptop" else "nm-applet", commands)
 
     def test_success_launches_signal_in_its_own_exec_even_after_pending_reload(self):
-        for pc in ("mainpc", "laptop"):
-            with self.subTest(pc=pc):
-                command = next(cmd for cmd in self.commands(pc) if "after_xresources" in cmd)
-                result, callback = self.run_xrdb(command)
-                self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertEqual(result.stdout.splitlines(),
-                                 ["xrdb-start", "xrdb-ready", "callback"])
-                self.assertTrue(callback)
-                for reload in (False, True):
-                    self.assertEqual(self.commands(pc, callback, reload), ["signal-desktop"])
+        command = next(cmd for cmd in self.commands("mainpc") if "after_xresources" in cmd)
+        result, callback = self.run_xrdb(command)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.splitlines(), ["xrdb-start", "xrdb-ready", "callback"])
+        self.assertTrue(callback)
+        for reload in (False, True):
+            self.assertEqual(self.commands("mainpc", callback, reload), ["signal-desktop"])
+            # Even a pending callback from the old laptop config must be harmless.
+            self.assertEqual(self.commands("laptop", callback, reload), [])
 
-    def test_laptop_start_before_outputs_still_notifies_signal(self):
-        command = next(cmd for cmd in self.commands("laptop") if "after_xresources" in cmd)
+    def test_laptop_start_before_outputs_sets_dpi_without_signal(self):
+        command, = [cmd for cmd in self.commands("laptop") if "laptop_dpi.sh" in cmd]
         result, callback = self.run_xrdb(command, outputs=0)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertTrue(callback)
+        self.assertEqual(result.stdout.splitlines(), ["xrdb-start", "xrdb-ready"])
+        self.assertIsNone(callback)
 
     def test_laptop_hotplug_and_reload_refresh_sizes_without_signal(self):
         for event, outputs in (("monitor.added", 2), ("monitor.removed", 1), ("config.reloaded", 2)):
@@ -158,7 +158,8 @@ exit 94
     def test_xrdb_failure_does_not_notify_or_launch_signal(self):
         for pc in ("mainpc", "laptop"):
             with self.subTest(pc=pc):
-                command = next(cmd for cmd in self.commands(pc) if "after_xresources" in cmd)
+                resource = "laptop_dpi.sh" if pc == "laptop" else "after_xresources"
+                command = next(cmd for cmd in self.commands(pc) if resource in cmd)
                 result, callback = self.run_xrdb(command, status=7)
                 self.assertEqual(result.returncode, 7, result.stderr)
                 self.assertEqual(result.stdout.splitlines(), ["xrdb-start"])
