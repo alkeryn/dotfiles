@@ -77,8 +77,9 @@ local M2       = vars.M2
 -- Fractional scales were rejected on that attempt ("blurry mess"): scale stays
 -- 1, xwayland force_zero_scaling + QT_FONT_DPI compensate instead.
 
--- monitor=,preferred,auto,auto -- fallback for any output (laptop, docks, ...)
-hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+-- Blade's high-DPI panel gets an oversized desktop with automatic scaling.
+-- Use native pixels on the laptop; leave the main PC's output rules alone.
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = PC == "laptop" and "1" or "auto" })
 
 if PC == "mainpc" then
 	hl.monitor({
