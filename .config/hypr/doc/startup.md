@@ -88,8 +88,8 @@ journalctl -k -b --no-pager -g 'amdgpu|NVRM: Xid|GPU reset|ring .*timeout|page f
 
 The old bspwm session didn't magnify the framebuffer. Its `autostart` and
 `redo` scripts merged `Xft.dpi: 150` over the shared 120 DPI; with more than
-one output `bin/dock` requested 96 DPI. The laptop Rofi override was
-`sans-serif bold 30`, and Polybar's height was specified in pixels.
+one output `bin/dock` requested 96 DPI. The scripts also published the legacy
+`rofi.font: sans-serif bold 30` X resource. Polybar's height was specified in pixels.
 
 [`laptop_dpi.sh`](../scripts/laptop_dpi.sh) restores the X resources at login,
 reload and dock/undock. Native Qt gets `QT_FONT_DPI` (150 or 96). For native
@@ -101,9 +101,15 @@ the script, run `dconf reset /org/gnome/desktop/interface/text-scaling-factor`.
 Alacritty's [X11 backend in winit](https://github.com/rust-windowing/winit/blob/v0.30.12/src/platform_impl/linux/x11/util/randr.rs)
 uses `Xft.dpi / 96`, but native Wayland sees output scale 1. The terminal
 bindings therefore request `9 × 150/96 = 14.0625` points undocked, or the
-original 9 points docked. The Rofi bindings pass the old font directly, and
-Quickshell keeps its existing 35-pixel laptop bar. No framebuffer, workspace,
-or screenshot is rescaled.
+original 9 points docked. Quickshell keeps its 35-pixel laptop bar. No
+framebuffer, workspace, or screenshot is rescaled.
+
+Rofi 2.x doesn't read `rofi.font` from Xresources, even on X11. The bspwm
+shortcuts left the font to Rofi, but the Hyprland shortcuts turned that unused
+resource into an explicit `-font` override. The larger font also made every
+list row taller. The bindings now leave the font and geometry to Rofi on both
+profiles. To compare backends with the same rows and theme on Blade, run
+`seq 20 | rofi -x11 -dmenu`, then `seq 20 | rofi -dmenu` in Hyprland.
 
 Press **Super+Escape**, then open a **new** terminal and restart apps that read
 DPI only at launch. `hyprctl monitors` should show scale 1, and `xrdb -query |
