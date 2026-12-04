@@ -21,7 +21,7 @@ def build_missing(source_dir, output, target, log):
             raise FileNotFoundError(f"missing CMake project: {source_dir}")
         staging = output.parent / (".autobuild-" + target)
         subprocess.run([
-            "cmake", "-S", str(source_dir), "-B", str(staging), "-G", "Ninja",
+            "cmake", "-S", str(source_dir), "-B", str(staging), "-G", "Ninja", "--fresh",
             "-DCMAKE_CXX_COMPILER=clang++", "-DCMAKE_BUILD_TYPE=Release", "-DBUILD_TESTING=OFF",
         ], check=True, stdout=log, stderr=subprocess.STDOUT, timeout=120)
         subprocess.run([

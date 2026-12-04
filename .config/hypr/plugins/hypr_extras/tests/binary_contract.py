@@ -36,7 +36,10 @@ def disassemble(name):
 
 def calls(name):
     # Ignore internal branches (+0x...), but include tail calls to whole functions.
-    return re.findall(r"\b(?:call|jmp)\s+[0-9a-f]+ <(.+)>\s*$", disassemble(name), re.MULTILINE)
+    # With -fno-plt, external calls go through the GOT; objdump annotates
+    # the RIP-relative operand with the resolved symbol after '#'.
+    return re.findall(r"\b(?:call|jmp)\s+(?:\*[^\n#]+\(%rip\)\s+#\s*)?[0-9a-f]+ <(.+)>\s*$",
+                      disassemble(name), re.MULTILINE)
 
 
 assert calls(window).count(refocus) == 1, "window fallback moved/inlined: review hooks"

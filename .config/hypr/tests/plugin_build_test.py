@@ -46,6 +46,7 @@ class PluginBuildTest(unittest.TestCase):
                 mock.patch.object(plugin_build, "reload_instance", side_effect=reload) as reloader:
             self.run_build()
         reloader.assert_called_once()
+        self.assertIn("--fresh", self.commands[0])  # don't reuse cached dependency versions
         self.assertIn("-DCMAKE_CXX_COMPILER=clang++", self.commands[0])
         self.assertIn("-DBUILD_TESTING=OFF", self.commands[0])
         self.assertEqual(self.commands[1][-4:], ["--parallel", "2", "--target", "test"])

@@ -56,11 +56,19 @@ From `~/.config/hypr` (see the one-time migration note below if the original
 build-path library is still loaded directly):
 
 ```sh
-cmake -S plugins/hypr_extras -B plugins/hypr_extras/build-0.57.2 -G Ninja
+cmake --fresh -S plugins/hypr_extras -B plugins/hypr_extras/build-0.57.2 -G Ninja
 cmake --build plugins/hypr_extras/build-0.57.2
 ctest --test-dir plugins/hypr_extras/build-0.57.2 --output-on-failure
 hyprctl reload
 ```
+
+A package update can change the ABI even at the **same Hyprland commit** (for
+example, Hyprgraphics 0.6 → 0.7 on 0.57.2). `--fresh` makes CMake reread the
+dependency versions rather than reuse the old pkg-config results. Before
+reloading after such an update, compare `hyprctl -j version` (running session)
+with `Hyprland --version-json` (installed executable). If their `abiHash` values
+differ, log out and back in rather than loading the rebuilt plugin into the old
+session.
 
 Requires Clang, CMake, Ninja, pkg-config, and installed Hyprland development
 headers/dependencies. Tests also need Python 3, binutils, and Hyprland debug
@@ -149,7 +157,7 @@ library. Before the first migration, or when using manual loading for tests, bui
 separately and atomically replace the original instead:
 
 ```sh
-cmake -S plugins/hypr_extras -B plugins/hypr_extras/build-next -G Ninja
+cmake --fresh -S plugins/hypr_extras -B plugins/hypr_extras/build-next -G Ninja
 cmake --build plugins/hypr_extras/build-next
 ctest --test-dir plugins/hypr_extras/build-next --output-on-failure
 cp plugins/hypr_extras/build-next/hypr_extras.so plugins/hypr_extras/build-0.57.2/hypr_extras.so.new
