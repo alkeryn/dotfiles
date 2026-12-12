@@ -22,12 +22,8 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
     target_compile_options(extras_options INTERFACE -stdlib=libstdc++ -Wno-return-type-c-linkage)
     target_link_options(extras_options INTERFACE -stdlib=libstdc++)
 endif()
-# PluginAPI.hpp needs the dependency versions to construct the ABI string.
-foreach(dep IN ITEMS aquamarine hyprutils hyprgraphics hyprcursor hyprlang)
-    pkg_check_modules(${dep} REQUIRED ${dep})
-    string(TOUPPER "${dep}" upper)
-    target_compile_definitions(extras_options INTERFACE ${upper}_VERSION="${${dep}_VERSION}")
-endforeach()
+# PluginAPI.hpp includes Hyprland's generated version.h. Use its build-time
+# dependency versions for the ABI hash, not separately cached pkg-config values.
 
 set(extras_sources src/plugin.cpp src/hooks.cpp src/focus.cpp src/geometry.cpp src/hdr_feedback.cpp)
 add_library(hypr_extras SHARED ${extras_sources})
@@ -50,5 +46,6 @@ if(BUILD_TESTING)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     find_program(HYPRLAND_BINARY Hyprland REQUIRED)
     add_test(NAME binary_contract COMMAND ${Python3_EXECUTABLE}
-        ${CMAKE_CURRENT_SOURCE_DIR}/tests/binary_contract.py ${HYPRLAND_BINARY})
+        ${CMAKE_CURRENT_SOURCE_DIR}/tests/binary_contract.py ${HYPRLAND_BINARY}
+        $<TARGET_FILE:extras_test> $<TARGET_FILE:hypr_extras>)
 endif()

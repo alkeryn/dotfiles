@@ -443,9 +443,16 @@ void expect_init_failure() {
 }
 
 int main(int argc, char** argv) {
-    assert(argc == 2);
+    assert(argc == 2 || (argc == 3 && std::string_view(argv[2]) == "--abi"));
     auto* module = dlopen(argv[1], RTLD_NOW | RTLD_LOCAL);
     if (!module) throw std::runtime_error(dlerror());
+    // Query the loaded .so, not an inline copy compiled into this test executable.
+    auto client_hash = reinterpret_cast<decltype(&__hyprland_api_get_client_hash)>(dlsym(module, "__hyprland_api_get_client_hash"));
+    if (!client_hash) throw std::runtime_error(dlerror());
+    if (argc == 3) {
+        std::cout << client_hash() << '\n';
+        return 0;
+    }
     plugin_api_version = (PPLUGIN_API_VERSION_FUNC)dlsym(module, PLUGIN_API_VERSION_FUNC_STR);
     plugin_init = (PPLUGIN_INIT_FUNC)dlsym(module, PLUGIN_INIT_FUNC_STR);
     plugin_exit = (PPLUGIN_EXIT_FUNC)dlsym(module, PLUGIN_EXIT_FUNC_STR);
@@ -454,7 +461,7 @@ int main(int argc, char** argv) {
     fixture::abi = "wrong ABI";
     expect_init_failure();
     assert(fixture::create_attempts == 0);
-    fixture::abi = __hyprland_api_get_client_hash();
+    fixture::abi = client_hash();
     expect_init_failure(); // no session lock manager yet
     g_pSessionLockManager = makeUnique<CSessionLockManager>();
     for (const auto& name : {"unmapWindow", "onUnmap", "refocusLastWindow", "refocus", "mouseMoveUnified", "rawMonitorFocus", "configure", "getAutoHDRImageDescription"}) {

@@ -63,9 +63,11 @@ hyprctl reload
 ```
 
 A package update can change the ABI even at the **same Hyprland commit** (for
-example, Hyprgraphics 0.6 → 0.7 on 0.57.2). `--fresh` makes CMake reread the
-dependency versions rather than reuse the old pkg-config results. Before
-reloading after such an update, compare `hyprctl -j version` (running session)
+example, Hyprgraphics 0.7 → 0.8 on 0.57.2). The plugin uses the dependency
+versions in Hyprland's generated `version.h`. The `binary_contract` CTest checks
+the built `.so`'s ABI hash against the installed executable, so it catches a
+stale build even when the commit is unchanged. Before reloading after such an
+update, compare `hyprctl -j version` (running session)
 with `Hyprland --version-json` (installed executable). If their `abiHash` values
 differ, log out and back in rather than loading the rebuilt plugin into the old
 session.

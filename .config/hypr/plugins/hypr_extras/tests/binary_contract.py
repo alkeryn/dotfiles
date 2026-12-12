@@ -1,4 +1,5 @@
 """Read-only check of the installed executable's relevant call sites (not a live test)."""
+import json
 import re
 import subprocess
 import sys
@@ -10,7 +11,13 @@ def run(*args):
 
 binary = sys.argv[1]
 revision = "11cbc6c577b84ffb1edf4df3fc5b6128c3ae6947"
-assert revision in run(binary, "--version"), "unreviewed Hyprland version"
+version = json.loads(run(binary, "--version-json"))
+assert version["commit"] == revision, "unreviewed Hyprland version"
+if len(sys.argv) > 2:
+    harness, plugin = sys.argv[2:]
+    client = run(harness, plugin, "--abi").strip()
+    assert client == version["abiHash"], f"rebuild plugin: {client} != installed {version['abiHash']}"
+    print(f"PASS plugin matches installed Hyprland ABI: {client}")
 
 symbols = {}
 for line in run("nm", "-D", "-S", "-C", "--defined-only", binary).splitlines():
