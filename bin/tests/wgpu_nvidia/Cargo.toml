@@ -1,0 +1,9 @@
+[package]
+name = "wgpu_nvidia"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+pollster = "0.4"
+wgpu = { version = "26", default-features = false, features = ["std", "vulkan", "wgsl"] }

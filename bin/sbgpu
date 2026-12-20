@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+sandbox=~/.local/share/sandboxes/sandbox
+mkdir -p "$sandbox" || exit 1
+workdir=$(pwd -P) || exit 1
+pwd_args=()
+if [[ $workdir -ef $HOME ]]; then
+    echo PWD is HOME, not binding it
+else
+    pwd_args=(--bind "$workdir" "$workdir")
+fi
+
+# Headless GPU access without exposing display control or the rest of /dev.
+gpu_args=()
+for node in /dev/dri/renderD* /dev/nvidia[0-9]* /dev/nvidiactl /dev/nvidia-uvm; do
+    [[ -c $node ]] && gpu_args+=(--dev-bind "$node" "$node")
+done
+if (( ${#gpu_args[@]} )); then
+    # Vulkan follows PCI/DRM symlinks into /sys/devices. NVIDIA also checks
+    # /sys/module/nvidia/initstate before it will open /dev/nvidiactl.
+    for path in /sys/devices /sys/dev/char /sys/bus/pci /sys/class/drm /sys/module/nvidia*; do
+        gpu_args+=(--ro-bind-try "$path" "$path")
+    done
+fi
+
+bwrap \
+    --ro-bind /bin /bin \
+    --ro-bind /lib /lib \
+    --ro-bind /lib64 /lib64 \
+    --ro-bind /etc /etc \
+    --ro-bind /sbin /sbin \
+    --ro-bind /usr /usr \
+    --ro-bind /run/systemd/resolve /run/systemd/resolve \
+    --dev /dev \
+    "${gpu_args[@]}" \
+    --tmpfs /tmp \
+    --proc /proc \
+    --bind "$sandbox" "$HOME" \
+    "${pwd_args[@]}" \
+    --die-with-parent \
+    --unshare-all \
+    --share-net \
+    "$@"
